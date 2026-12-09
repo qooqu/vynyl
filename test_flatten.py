@@ -5,9 +5,13 @@ import pytest
 
 from flatten import flatten
 from recursive_flatten import recursive_flatten
+from recursive_generator_flatten import recursive_generator_flatten
 
 
-@pytest.fixture(params=[flatten, recursive_flatten], ids=["iterative", "recursive"])
+@pytest.fixture(
+    params=[flatten, recursive_flatten, recursive_generator_flatten],
+    ids=["iterative", "recursive", "generator"],
+)
 def flatten_fn(request):
     return request.param
 
@@ -50,9 +54,14 @@ def test_nesting_deeper_than_recursion_limit():
     assert flatten(_deeply_nested(7)) == [7]
 
 
-def test_recursive_version_is_limited_by_recursion_limit():
+@pytest.mark.parametrize(
+    "recursive_fn",
+    [recursive_flatten, recursive_generator_flatten],
+    ids=["recursive", "generator"],
+)
+def test_recursive_versions_are_limited_by_recursion_limit(recursive_fn):
     with pytest.raises(RecursionError):
-        recursive_flatten(_deeply_nested(7))
+        recursive_fn(_deeply_nested(7))
 
 
 def test_does_not_modify_input(flatten_fn):
@@ -90,9 +99,20 @@ def test_rejects_non_list_input(not_a_list, flatten_fn):
         flatten_fn(not_a_list)
 
 
-def test_rejects_list_that_contains_itself(flatten_fn):
+def _contains_itself():
     nested = [1, [2]]
     nested[1].append(nested)
+    return nested
 
+
+@pytest.mark.parametrize(
+    "flatten_fn", [flatten, recursive_flatten], ids=["iterative", "recursive"]
+)
+def test_rejects_list_that_contains_itself(flatten_fn):
     with pytest.raises(ValueError, match="contains itself"):
-        flatten_fn(nested)
+        flatten_fn(_contains_itself())
+
+
+def test_generator_version_fails_on_list_that_contains_itself():
+    with pytest.raises(RecursionError):
+        recursive_generator_flatten(_contains_itself())

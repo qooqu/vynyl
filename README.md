@@ -34,9 +34,11 @@ After the first time, there's no need to create the environment or install pytes
 - **Catches lists that contain themselves.** A self-referencing list would otherwise loop forever, so it raises `ValueError`. The same sublist can still appear more than once, as long as it doesn't contain itself.
 - **Returns a new list.** The input is never modified.
 
-## Recursive version
+## Recursive versions
 
 `recursive_flatten.py` has `recursive_flatten(nested)`, a recursive version kept for comparison. Instead of keeping its own stack, it calls itself on each sublist. It returns the same results and raises the same errors as `flatten`, and the same tests run against both. The one difference in behaviour: it raises `RecursionError` when nesting goes deeper than Python's recursion limit, and a test checks for that.
+
+`recursive_generator_flatten.py` has `recursive_generator_flatten(nested)`, the shortest of the three. A recursive generator does the walking with `yield from`, and `recursive_generator_flatten` collects what it yields into a list. It has the same depth limit as `recursive_flatten`, and it doesn't check for lists that contain themselves. Walking one recurses until Python raises `RecursionError`, instead of the `ValueError` the other two raise. The same tests run against it too, and tests check both differences.
 
 ## How this was built
 
