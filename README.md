@@ -19,7 +19,7 @@ pip install pytest
 pytest
 ```
 
-After the first time, just activate the virtual environment and run `pytest`. `pytest` also runs the examples in the docstrings.
+After the first time, there's no need to create the environment or install pytest again. Just run `. .venv/bin/activate` in each new terminal, then `pytest`. `pytest` also runs the examples in the docstrings.
 
 ## Spec
 
@@ -33,6 +33,10 @@ After the first time, just activate the virtual environment and run `pytest`. `p
 - **Strict about types.** Anything other than an `int` or a `list` raises `TypeError` and names the bad value. That includes `bool`, which Python treats as an `int` but is almost always a bug here. Silently skipping or converting bad values would hide problems upstream.
 - **Catches lists that contain themselves.** A self-referencing list would otherwise loop forever, so it raises `ValueError`. The same sublist can still appear more than once, as long as it doesn't contain itself.
 - **Returns a new list.** The input is never modified.
+
+## Recursive version
+
+`recursive_flatten.py` has `recursive_flatten(nested)`, a recursive version kept for comparison. Instead of keeping its own stack, it calls itself on each sublist. It returns the same results and raises the same errors as `flatten`, and the same tests run against both. The one difference in behaviour: it raises `RecursionError` when nesting goes deeper than Python's recursion limit, and a test checks for that.
 
 ## How this was built
 

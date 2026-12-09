@@ -4,6 +4,12 @@ import sys
 import pytest
 
 from flatten import flatten
+from recursive_flatten import recursive_flatten
+
+
+@pytest.fixture(params=[flatten, recursive_flatten], ids=["iterative", "recursive"])
+def flatten_fn(request):
+    return request.param
 
 
 @pytest.mark.parametrize(
@@ -29,32 +35,39 @@ from flatten import flatten
         "negative, zero and big ints",
     ],
 )
-def test_flatten(nested, expected):
-    assert flatten(nested) == expected
+def test_flatten(nested, expected, flatten_fn):
+    assert flatten_fn(nested) == expected
+
+
+def _deeply_nested(value):
+    nested = [value]
+    for _ in range(sys.getrecursionlimit() * 10):
+        nested = [nested]
+    return nested
 
 
 def test_nesting_deeper_than_recursion_limit():
-    depth = sys.getrecursionlimit() * 10
-    nested = [7]
-    for _ in range(depth):
-        nested = [nested]
-
-    assert flatten(nested) == [7]
+    assert flatten(_deeply_nested(7)) == [7]
 
 
-def test_does_not_modify_input():
+def test_recursive_version_is_limited_by_recursion_limit():
+    with pytest.raises(RecursionError):
+        recursive_flatten(_deeply_nested(7))
+
+
+def test_does_not_modify_input(flatten_fn):
     nested = [[1, 2, [3]], 4]
     original = copy.deepcopy(nested)
 
-    flatten(nested)
+    flatten_fn(nested)
 
     assert nested == original
 
 
-def test_same_sublist_used_twice_is_not_a_cycle():
+def test_same_sublist_used_twice_is_not_a_cycle(flatten_fn):
     shared = [1, [2]]
 
-    assert flatten([shared, shared]) == [1, 2, 1, 2]
+    assert flatten_fn([shared, shared]) == [1, 2, 1, 2]
 
 
 @pytest.mark.parametrize(
@@ -62,9 +75,9 @@ def test_same_sublist_used_twice_is_not_a_cycle():
     [1.5, "1", None, True, (1, 2), {1}],
     ids=["float", "str", "None", "bool", "tuple", "set"],
 )
-def test_rejects_non_int_items(bad_item):
+def test_rejects_non_int_items(bad_item, flatten_fn):
     with pytest.raises(TypeError, match="expected int or list"):
-        flatten([1, [2, bad_item]])
+        flatten_fn([1, [2, bad_item]])
 
 
 @pytest.mark.parametrize(
@@ -72,14 +85,14 @@ def test_rejects_non_int_items(bad_item):
     [None, 1, "123", (1, 2)],
     ids=["None", "int", "str", "tuple"],
 )
-def test_rejects_non_list_input(not_a_list):
+def test_rejects_non_list_input(not_a_list, flatten_fn):
     with pytest.raises(TypeError, match="expected a list"):
-        flatten(not_a_list)
+        flatten_fn(not_a_list)
 
 
-def test_rejects_list_that_contains_itself():
+def test_rejects_list_that_contains_itself(flatten_fn):
     nested = [1, [2]]
     nested[1].append(nested)
 
     with pytest.raises(ValueError, match="contains itself"):
-        flatten(nested)
+        flatten_fn(nested)

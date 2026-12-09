@@ -23,24 +23,24 @@ def flatten(nested: NestedList) -> list[int]:
         raise TypeError(f"expected a list, got {type(nested).__name__}")
 
     flat = []
-    # The lists being walked, innermost last, each with an iterator that
-    # remembers how far through it we are.
-    stack = [(nested, iter(nested))]
+    # For each list being walked, innermost last: its id, and an iterator
+    # over the items in it that haven't been reached yet.
+    stack = [(id(nested), iter(nested))]
     # The ids of the lists on the stack. Finding one of them again means a
     # list contains itself, which would otherwise loop forever.
     open_ids = {id(nested)}
 
     while stack:
-        current, items = stack[-1]
-        item = next(items, _EXHAUSTED)
+        list_id, remaining = stack[-1]
+        item = next(remaining, _EXHAUSTED)
 
         if item is _EXHAUSTED:
             stack.pop()
-            open_ids.remove(id(current))
+            open_ids.remove(list_id)
         elif isinstance(item, list):
             if id(item) in open_ids:
                 raise ValueError("cannot flatten a list that contains itself")
-            stack.append((item, iter(item)))
+            stack.append((id(item), iter(item)))
             open_ids.add(id(item))
         elif isinstance(item, int) and not isinstance(item, bool):
             flat.append(item)
